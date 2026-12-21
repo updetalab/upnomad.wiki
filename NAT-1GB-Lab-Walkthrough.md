@@ -10,11 +10,19 @@ This guide walks through turning **two 1 GB RAM / 1 Core NAT VPSes** (worst-case
    go install github.com/updetalab/upnomad/cmd/un@latest
    ```
 3. **One reusable Tailscale Auth Key** (needed when **both** Master and Worker are behind NAT without dedicated public IPs):
-   - In the Tailscale Admin Console → **Settings → Keys → Generate auth key** (enable **Reusable**).
-   - Export it in your shell:
-     ```bash
-     export TS_AUTHKEY="tskey-auth-xxxxxxxxxxxxxxxx"
-     ```
+   1. Sign up or log in to the **[Tailscale Admin Console](https://login.tailscale.com/admin/settings/keys)** (Personal plan is free; you can sign in with GitHub or Google).
+   2. Open **Settings → Keys** and click **Generate auth key...**.
+   3. Give it a description (e.g. `upnomad-lab`), check **Reusable** (so both Master and Worker can use the same key), pick an expiration (e.g. 90 days), and click **Generate key**.
+   4. Copy the generated `tskey-auth-...` string immediately (**Tailscale only displays it once**).
+   5. Export it in your terminal before running `un`:
+      ```bash
+      # bash / zsh
+      export TS_AUTHKEY="tskey-auth-xxxxxxxxxxxxxxxx"
+      ```
+      ```fish
+      # fish shell
+      set -gx TS_AUTHKEY "tskey-auth-xxxxxxxxxxxxxxxx"
+      ```
 
 ---
 
