@@ -57,11 +57,6 @@ ssh -p <SSH_PORT> -i ~/.ssh/upnomad_lab root@<VPS_IP> '
 
 > **Important:** Use `ssh-copy-id -i ~/.ssh/<key>.pub`, but use `-i ~/.ssh/<key>` **(without `.pub`)** for `ssh` commands.
 
-Now test login as `ubuntu`:
-
-```bash
-ssh -o BatchMode=yes -p <SSH_PORT> -i ~/.ssh/upnomad_lab ubuntu@<VPS_IP> 'sudo -n true && echo "SSH + SUDO OK"'
-```
 
 ---
 
