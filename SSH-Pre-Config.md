@@ -43,7 +43,7 @@ If your VPS only came with `root` and you prefer operating via a non-root sudo u
 
 ```bash
 ssh -p <SSH_PORT> -i ~/.ssh/upnomad_lab root@<VPS_IP> '
-  adduser ubuntu --gecos "" --disabled-password || true
+  id -u ubuntu >/dev/null 2>&1 || adduser ubuntu --gecos "" --disabled-password
   usermod -aG sudo ubuntu
   echo "ubuntu ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/ubuntu
   chmod 440 /etc/sudoers.d/ubuntu
@@ -54,6 +54,8 @@ ssh -p <SSH_PORT> -i ~/.ssh/upnomad_lab root@<VPS_IP> '
   chmod 600 /home/ubuntu/.ssh/authorized_keys
 '
 ```
+
+> **Important:** Use `ssh-copy-id -i ~/.ssh/<key>.pub`, but use `-i ~/.ssh/<key>` **(without `.pub`)** for `ssh` commands.
 
 Now test login as `ubuntu`:
 
