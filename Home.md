@@ -6,9 +6,9 @@ Welcome to the **`upnomad` (`un`)** documentation wiki — a single Go binary to
 
 1. **[SSH Pre-Config](SSH-Pre-Config)** — Register VMs (`un vm register --copy-id`), copy SSH keys, and verify passwordless `sudo` on fresh VPS nodes (including custom NAT SSH ports).
 2. **[NAT 1 GB Lab Walkthrough (`v0.0.1`)](NAT-1GB-Lab-Walkthrough)** — End-to-end guide to turn two 1 GB / 1 Core NAT VPSes into a Nomad Master + Worker cluster over Tailscale mesh and mTLS, plus clean teardown (`un worker rm` / `un cluster destroy`).
-3. **[Dedicated PostgreSQL (`un db`)](Database-Operations)** — Bootstrap a dedicated Postgres 17 + PgBouncer VPS over Tailscale, create databases/roles, rotate DSNs, and run local + S3/`rclone` backups.
-4. **[Files & State Reference](Files-and-State)** — Complete list of local files under `~/.config/un/` (`contexts.yaml`, `vms.yaml`, `db_hosts.yaml`, `clusters/<ctx>/`) and remote VPS paths.
-5. **[CLI Command Reference](CLI-Reference)** — Full command reference (`vm`, `context`, `master`, `worker`, `machine`, `cluster`, `db`, `status`, `ls`) and environment overrides.
+3. **[Dedicated PostgreSQL (`un db`)](Database-Operations)** — Bootstrap a dedicated Postgres 17/18 + PgBouncer VPS over Tailscale, create databases/roles, rotate DSNs, tunnel locally (`un tunnel up db`), and run local + S3/`rclone` backups.
+4. **[Files & State Reference](Files-and-State)** — Complete list of local files under `~/.config/un/` (`contexts.yaml`, `vms.yaml`, `db_hosts.yaml`, `tunnels.yaml`, `clusters/<ctx>/`) and remote VPS paths.
+5. **[CLI Command Reference](CLI-Reference)** — Full command reference (`vm`, `context`, `master`, `worker`, `machine`, `cluster`, `db`, `tunnel`, `status`, `ls`) and environment overrides.
 
 ---
 
@@ -23,6 +23,7 @@ Welcome to the **`upnomad` (`un`)** documentation wiki — a single Go binary to
 | `un machine` | Combined cluster view across Masters and Workers (`ls`) | Nomad `/v1/agent/members` + `/v1/nodes` |
 | `un cluster` | Cluster-wide lifecycle (`destroy`) | `contexts.yaml` + `vms.yaml` + PKI |
 | `un db` | Dedicated PostgreSQL + PgBouncer VPS hosts & databases | `~/.config/un/db_hosts.yaml` |
+| `un tunnel` | Persistent background SSH tunnels for DB & Nomad Web UI (`up`, `ls`, `rm`) | `~/.config/un/tunnels.yaml` |
 
 ---
 
