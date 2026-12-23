@@ -4,40 +4,30 @@ This guide walks through turning **two 1 GB RAM / 1 Core NAT VPSes** (worst-case
 
 ## Prerequisites
 
-1. **Completed [SSH Pre-Config](SSH-Pre-Config)** on both VPSes (`BatchMode=yes` + `sudo -n true` passes).
+1. **Completed [SSH Pre-Config](SSH-Pre-Config)** on both VPSes (or use `un vm register ... --copy-id`).
 2. **Go toolchain (`1.24+`)** on your laptop, or binary built from [github.com/updetalab/upnomad](https://github.com/updetalab/upnomad):
    ```bash
    go install github.com/updetalab/upnomad/cmd/un@latest
    ```
 3. **One reusable Tailscale Auth Key** (needed when **both** Master and Worker are behind NAT without dedicated public IPs):
-   1. Sign up or log in to the **[Tailscale Admin Console](https://login.tailscale.com/admin/settings/keys)** (Personal plan is free; you can sign in with GitHub or Google).
-   2. Open **Settings → Keys** and click **Generate auth key...**.
-   3. Give it a description (e.g. `upnomad-lab`), check **Reusable** (so both Master and Worker can use the same key), pick an expiration (e.g. 90 days), and click **Generate key**.
-   4. Copy the generated `tskey-auth-...` string immediately (**Tailscale only displays it once**).
-   5. Export it in your terminal before running `un`:
+   1. Open **[Tailscale Admin Console](https://login.tailscale.com/admin/settings/keys)** → **Settings → Keys** → **Generate auth key...**.
+   2. Check **Reusable** (and **Pre-authorized** if available so nodes join automatically).
+   3. Export it before initializing the Master (by default `un master init` saves it `0600` in the context so `un worker add` reuses it automatically; pass `--no-save-tailscale-key` to opt out):
       ```bash
-      # bash / zsh
       export TS_AUTHKEY="tskey-auth-xxxxxxxxxxxxxxxx"
-      ```
-      ```fish
-      # fish shell
-      set -gx TS_AUTHKEY "tskey-auth-xxxxxxxxxxxxxxxx"
       ```
 
 ---
 
-## Step 1: Preview the Generated Master Config (`--dry-run`)
-
-Inspect the Nomad Master HCL configuration before touching the VPS:
+## Step 1: (Optional) Register VMs & Preview Master Config
 
 ```bash
-un master init <USER>@<MASTER_IP>:<MASTER_SSH_PORT> \
-  --key ~/.ssh/upnomad_lab \
-  --name master-01 \
-  --datacenter nat-lab \
-  --context-name nat-lab \
-  --mesh tailscale \
-  --dry-run
+un vm register master-01 ubuntu@<MASTER_IP>:<MASTER_SSH_PORT> -i ~/.ssh/upnomad_lab --role master --copy-id
+un vm register worker-01 ubuntu@<WORKER_IP>:<WORKER_SSH_PORT> -i ~/.ssh/upnomad_lab --role worker --env staging --region nat-lab --copy-id
+un vm ls
+
+# Preview rendered Master HCL without touching the VPS
+un master init master-01 --datacenter nat-lab --context-name nat-lab --dry-run
 ```
 
 ---
@@ -45,70 +35,70 @@ un master init <USER>@<MASTER_IP>:<MASTER_SSH_PORT> \
 ## Step 2: Bootstrap the 1 GB NAT Nomad Master
 
 ```bash
-un master init <USER>@<MASTER_IP>:<MASTER_SSH_PORT> \
-  --key ~/.ssh/upnomad_lab \
-  --name master-01 \
-  --datacenter nat-lab \
-  --context-name nat-lab \
-  --mesh tailscale
+un master init master-01 --datacenter nat-lab --context-name nat-lab
+# Or directly without registering first:
+# un master init ubuntu@<MASTER_IP>:<MASTER_SSH_PORT> -i ~/.ssh/upnomad_lab --name master-01 --datacenter nat-lab --context-name nat-lab
 ```
 
-What `un master init` automates over SSH:
+What `un master init` automates over SSH (with live step progress & elapsed timer):
 1. Installs `curl` / `unzip` if absent and creates a **1 GB `/swapfile`** if swap is not yet active.
-2. Installs **Tailscale**, joins your tailnet, and discovers the Master's `100.x.x.x` mesh IP.
-3. Generates an **ECDSA P-256 mTLS PKI** (`ca.pem`, `server.pem` with SANs for `127.0.0.1`, `server.global.nomad`, and the Tailscale IP) locally under `~/.config/un/clusters/nat-lab/pki/`.
-4. Installs HashiCorp **Nomad (`2.0.7`)**, uploads TLS certs + `/etc/nomad.d/nomad.hcl` (`server.enabled = true`, `client.enabled = false`), and enables `nomad.service`.
-5. Runs `nomad acl bootstrap`, saves your operator token (`0600`) locally, and activates the **`nat-lab`** context in `~/.config/un/contexts.yaml`.
+2. Installs **Tailscale** (if not already active), joins your tailnet, and discovers the Master's `100.x.x.x` mesh IP.
+3. Generates an **ECDSA P-256 mTLS PKI** (`ca.pem`, `server.pem`) locally under `~/.config/un/clusters/nat-lab/pki/`.
+4. Installs HashiCorp **Nomad (`2.0.7`)**, uploads TLS certs + `/etc/nomad.d/nomad.hcl` (`server.enabled = true`, `client.enabled = false`), and starts `nomad.service`.
+5. Bootstraps ACLs, saves your operator token (`0600`), saves & activates the **`nat-lab`** context in `~/.config/un/contexts.yaml`, and records `master-01` in `~/.config/un/vms.yaml`.
 
 Verify the Master is healthy over the automatic SSH tunnel:
 
 ```bash
 un context
 un status
+un master ls
 ```
 
 ---
 
 ## Step 3: Add the 1 GB NAT Nomad Worker
 
-```bash
-# Optional dry-run preview
-un worker add <USER>@<WORKER_IP>:<WORKER_SSH_PORT> \
-  --key ~/.ssh/upnomad_lab \
-  --name worker-01 \
-  --env staging \
-  --region nat-lab \
-  --mesh tailscale \
-  --dry-run
+Because the active context (`nat-lab`) already stores your SSH key and reusable Tailscale auth key, you don't have to repeat `-i` or `TS_AUTHKEY`:
 
-# Actual provisioning
-un worker add <USER>@<WORKER_IP>:<WORKER_SSH_PORT> \
-  --key ~/.ssh/upnomad_lab \
-  --name worker-01 \
-  --env staging \
-  --region nat-lab \
-  --mesh tailscale
+```bash
+un worker add worker-01
+# Or directly without registering first:
+# un worker add ubuntu@<WORKER_IP>:<WORKER_SSH_PORT> --name worker-01 --env staging --region nat-lab
 ```
 
 What `un worker add` automates:
-1. Creates a 1 GB swapfile (if absent) and installs **Docker Engine**.
-2. Installs **Tailscale** and retrieves the worker's `100.x.x.x` mesh IP.
-3. Issues a unique worker client certificate signed by the Master's CA (`~/.config/un/clusters/nat-lab/pki/ca.pem`).
-4. Installs Nomad, writes `/etc/nomad.d/nomad.hcl` (`client.enabled = true`, `host_network "mesh"` on `tailscale0`, `servers = ["<MASTER_TAILSCALE_IP>:4647"]`), and starts `nomad.service`.
+1. Creates a 1 GB `/swapfile` if absent.
+2. Installs core **Docker Engine** packages (`docker-ce`, `docker-ce-cli`, `containerd.io`) directly via APT.
+3. Installs **Tailscale** (if not already active) and retrieves the worker's `100.x.x.x` mesh IP.
+4. Signs a worker client certificate using the Master CA (`~/.config/un/clusters/nat-lab/pki/ca.pem`).
+5. Installs Nomad, uploads `/etc/nomad.d/nomad.hcl` (`client.enabled = true`, `network_interface = "tailscale0"`, `host_network "mesh"`), and verifies `nomad.service` stays active.
 
 ---
 
-## Step 4: Verify the Full 2-Node Cluster
+## Step 4: Verify the 2-Node Cluster
+
+Note: on a 1 Core / 1 GB VPS, Nomad client fingerprinting takes ~20–30 seconds after `nomad.service` starts before registering with the Master.
 
 ```bash
-un status
-un machine ls
+un master ls     # Master server members + leader status
+un machine ls    # Worker (client) nodes
+un status        # Combined summary
 ```
 
-Expected output once the worker registers (~5–10 seconds):
-- `Servers: 1`
-- `Workers: 1/1 ready`
-- `worker-01` listed as `ready` / `eligible` with `ENV=staging`, `REGION=nat-lab`, and its `100.x` mesh IP.
+---
+
+## Step 5: Teardown / Undo Cluster
+
+To remove just one worker node (drain, uninstall Nomad on VPS, purge from Master):
+```bash
+un machine rm worker-01 -y
+```
+
+To tear down the entire cluster (uninstall Nomad on all workers + Master, clean local PKI/context, revert VPSes to non-Nomad):
+```bash
+un cluster destroy -y
+```
 
 ---
 

@@ -1,29 +1,30 @@
 # SSH Pre-Configuration (Before Running `un`)
 
-`upnomad` (`un`) connects over OpenSSH in **non-interactive mode** (`BatchMode=yes`) and expects passwordless **`sudo -n`** access on the target VPS. Complete this one-time setup on each fresh VPS before running `un master init` or `un worker add`.
+`upnomad` (`un`) connects over OpenSSH in **non-interactive mode** (`BatchMode=yes`) and requires passwordless **`sudo -n`** access on target VPSes.
+
+You can let `un` handle key injection and sudo verification automatically with **`un vm register --copy-id`**, or set it up manually.
 
 ---
 
-## 1. Create or Choose an SSH Key on Your Laptop
+## Option A (Recommended): Automated Setup via `un vm register`
 
-Check if you already have a public key:
-
-```bash
-ls -la ~/.ssh/*.pub
-```
-
-If you want a dedicated ED25519 key for your cluster/lab:
-
-```bash
-ssh-keygen -t ed25519 -f ~/.ssh/upnomad_lab -C "upnomad-lab"
-```
+1. Ensure you have an SSH key on your laptop (for example `~/.ssh/id_ed25519` or `~/.ssh/upnomad_lab`):
+   ```bash
+   ssh-keygen -t ed25519 -f ~/.ssh/upnomad_lab -C "upnomad-lab"
+   ```
+2. Register each VPS alias and let `un` copy your `.pub` key and verify/configure passwordless `sudo`:
+   ```bash
+   un vm register master-01 root@<MASTER_IP>:<MASTER_SSH_PORT> -i ~/.ssh/upnomad_lab --role master --copy-id
+   un vm register worker-01 ubuntu@<WORKER_IP>:<WORKER_SSH_PORT> -i ~/.ssh/upnomad_lab --role worker --copy-id
+   ```
+   > **Note:** Even without `un vm register`, `un master init`, `un worker add`, and `un db init-node` automatically check SSH access first and prompt to inject `<key>.pub` if needed (or pass `--copy-id`).
+   > Registered aliases are saved in **`~/.config/un/vms.yaml`**, so subsequent commands only need the alias (`un master init master-01`, `un worker add worker-01`, `un vm ssh worker-01`).
 
 ---
 
-## 2. Copy Your Public Key (`ssh-copy-id`)
+## Option B: Manual `ssh-copy-id` & `sudo` Setup
 
-Fresh VPS providers usually give you initial `root` + password access.
-If your VPS is behind **NAT**, use the custom SSH port assigned by your provider (for example `22145`). If it has a dedicated IP with standard SSH, use `-p 22`.
+### 1. Copy Your Public Key (`ssh-copy-id`)
 
 ```bash
 # Master VPS
@@ -33,13 +34,7 @@ ssh-copy-id -p <MASTER_SSH_PORT> -i ~/.ssh/upnomad_lab.pub root@<MASTER_IP>
 ssh-copy-id -p <WORKER_SSH_PORT> -i ~/.ssh/upnomad_lab.pub root@<WORKER_IP>
 ```
 
-> **Tip:** If your provider uses password authentication over a non-standard cloud user (e.g. `ubuntu`), replace `root@` with `ubuntu@`.
-
----
-
-## 3. (Optional) Create a Dedicated `ubuntu` Sudo User
-
-If your VPS only came with `root` and you prefer operating via a non-root sudo user:
+### 2. (Optional) Create a Dedicated `ubuntu` Sudo User
 
 ```bash
 ssh -p <SSH_PORT> -i ~/.ssh/upnomad_lab root@<VPS_IP> '
@@ -55,35 +50,29 @@ ssh -p <SSH_PORT> -i ~/.ssh/upnomad_lab root@<VPS_IP> '
 '
 ```
 
-> **Important:** Use `ssh-copy-id -i ~/.ssh/<key>.pub`, but use `-i ~/.ssh/<key>` **(without `.pub`)** for `ssh` commands.
-
+> **Important:** `ssh-copy-id` uses the `.pub` file, while `ssh` / `un -i` uses the **private key** (without `.pub`). If you accidentally pass `.pub` to `un -i` and the matching private key exists alongside it, `un` automatically resolves the private key.
 
 ---
 
-## 4. Preflight Verification Checklist
+## Preflight Verification Checklist
 
-Before running `un`, verify both VPSes pass a non-interactive check without prompting for any password:
+Verify manually (or run `un vm ls` after `un vm register`):
 
 ```bash
-# Master check
-ssh -o BatchMode=yes -p <MASTER_SSH_PORT> -i ~/.ssh/upnomad_lab <USER>@<MASTER_IP> \
-  'sudo -n true && uname -a && free -h'
-
-# Worker check
-ssh -o BatchMode=yes -p <WORKER_SSH_PORT> -i ~/.ssh/upnomad_lab <USER>@<WORKER_IP> \
+ssh -o BatchMode=yes -p <SSH_PORT> -i ~/.ssh/upnomad_lab <USER>@<VPS_IP> \
   'sudo -n true && uname -a && free -h'
 ```
 
 ---
 
-## 5. Common Issues
+## Common Issues
 
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
-| `Permission denied (publickey)` | Public key not yet copied or wrong `-i` key path | Re-run `ssh-copy-id -p <PORT> -i <PUBKEY> <USER>@<IP>` and confirm file permissions (`chmod 600` on private key). |
-| `sudo: a password is required` | User lacks `NOPASSWD:ALL` in sudoers | Run step 3 as `root` or add `<USER> ALL=(ALL) NOPASSWD:ALL` in `/etc/sudoers.d/`. |
-| SSH timeout on port `22` (NAT VPS) | Provider forwards SSH on a custom port | Always pass `-p <NAT_PORT>` or `<USER>@<IP>:<NAT_PORT>`. |
-| `fallocate failed: Text file busy` | Swap already mounted by provider | Safe to ignore; `un` automatically skips swap creation if `/proc/swaps` already has an active swapfile. |
+| `Permission denied (publickey)` | Public key not yet copied or wrong `-i` key path | Run `un vm register ... --copy-id` or `ssh-copy-id -p <PORT> -i <PUBKEY> <USER>@<IP>`. |
+| `sudo: a password is required` | User lacks `NOPASSWD:ALL` in sudoers | Re-run `un vm register` interactively or add `<USER> ALL=(ALL) NOPASSWD:ALL` in `/etc/sudoers.d/`. |
+| SSH timeout / refused on port `22` (NAT VPS) | Provider forwards SSH on a custom port | Pass `<USER>@<IP>:<NAT_PORT>` or `-p <NAT_PORT>`. |
+| `~/.ssh/config` host alias | Port omitted on purpose | Leaving `:PORT` / `-p` out lets OpenSSH read `Port`/`HostName`/`IdentityFile` from `~/.ssh/config`. |
 
 ---
 

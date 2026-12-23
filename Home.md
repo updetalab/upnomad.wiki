@@ -1,11 +1,28 @@
 # `upnomad` Wiki
 
-Welcome to the **`upnomad` (`un`)** documentation wiki — a single Go binary to operate your HashiCorp Nomad stack with ease.
+Welcome to the **`upnomad` (`un`)** documentation wiki — a single Go binary to operate your HashiCorp Nomad stack and dedicated PostgreSQL VPS hosts with ease.
 
 ## Guides
 
-1. **[SSH Pre-Config](SSH-Pre-Config)** — Prepare SSH keys, passwordless login (`ssh-copy-id`), and passwordless `sudo` on fresh VPS nodes (including custom NAT SSH ports).
-2. **[NAT 1 GB Lab Walkthrough (`v0.0.1`)](NAT-1GB-Lab-Walkthrough)** — End-to-end guide to turn two 1 GB / 1 Core NAT VPSes into a Nomad Master + Worker cluster over Tailscale mesh and mTLS.
+1. **[SSH Pre-Config](SSH-Pre-Config)** — Register VMs (`un vm register --copy-id`), copy SSH keys, and verify passwordless `sudo` on fresh VPS nodes (including custom NAT SSH ports).
+2. **[NAT 1 GB Lab Walkthrough (`v0.0.1`)](NAT-1GB-Lab-Walkthrough)** — End-to-end guide to turn two 1 GB / 1 Core NAT VPSes into a Nomad Master + Worker cluster over Tailscale mesh and mTLS, plus clean teardown (`un machine rm` / `un cluster destroy`).
+3. **[Dedicated PostgreSQL (`un db`)](Database-Operations)** — Bootstrap a dedicated Postgres 17 + PgBouncer VPS over Tailscale, create databases/roles, rotate DSNs, and run local + S3/`rclone` backups.
+4. **[Files & State Reference](Files-and-State)** — Complete list of local files under `~/.config/un/` (`contexts.yaml`, `vms.yaml`, `db_hosts.yaml`, `clusters/<ctx>/`) and remote VPS paths.
+5. **[CLI Command Reference](CLI-Reference)** — Full command reference (`vm`, `context`, `master`, `worker`, `machine`, `cluster`, `db`, `status`, `ls`) and environment overrides.
+
+---
+
+## Mental Model (Command Separation)
+
+| Command Group | Scope | Backing State |
+| :--- | :--- | :--- |
+| `un vm` | Raw VPS/VM SSH inventory & pre-flight setup (`register`, `ls`, `rm`, `ssh`) | `~/.config/un/vms.yaml` |
+| `un context` | Saved Nomad cluster profiles, credentials, and default keys (`create`, `use`, `ls`, `rm`) | `~/.config/un/contexts.yaml` |
+| `un master` | Nomad control-plane servers (`init`, `ls`) | Nomad `/v1/agent/members` + `contexts.yaml` |
+| `un worker` | Join new Nomad worker nodes (`add`) | Nomad client + `vms.yaml` |
+| `un machine` | Live Nomad worker lifecycle (`ls`, `drain`, `ready`, `rm`) | Nomad `/v1/nodes` |
+| `un cluster` | Cluster-wide lifecycle (`destroy`) | `contexts.yaml` + `vms.yaml` + PKI |
+| `un db` | Dedicated PostgreSQL + PgBouncer VPS hosts & databases | `~/.config/un/db_hosts.yaml` |
 
 ---
 
@@ -14,4 +31,4 @@ Welcome to the **`upnomad` (`un`)** documentation wiki — a single Go binary to
 - **Nomad Server (Master):** Stores cluster state, runs the scheduler, exposes HTTPS API (`:4646`) and RPC (`:4647`). Kept server-only (`client.enabled = false`) on 1 GB VPSes (~80–150 MB RAM).
 - **Nomad Client (Worker):** Runs Docker containers and dials **outbound** to the Master on port `4647`. Because workers dial outbound, workers behind NAT can still join seamlessly.
 - **Built-in mTLS PKI:** `un` generates a cluster CA (`ca.pem`) plus server and per-worker client certificates (`crypto/x509`) locally under `~/.config/un/clusters/<name>/pki/`.
-- **Automatic SSH Tunnel:** Port `4646` stays off the public internet; `un` opens an ephemeral SSH tunnel on demand when you run `un status`, `un machine ls`, or `un ls`.
+- **Automatic SSH Tunnel:** Port `4646` stays off the public internet; `un` opens an ephemeral SSH tunnel on demand when you run `un status`, `un master ls`, `un machine ls`, or `un ls`.
