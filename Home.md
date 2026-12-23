@@ -5,7 +5,7 @@ Welcome to the **`upnomad` (`un`)** documentation wiki — a single Go binary to
 ## Guides
 
 1. **[SSH Pre-Config](SSH-Pre-Config)** — Register VMs (`un vm register --copy-id`), copy SSH keys, and verify passwordless `sudo` on fresh VPS nodes (including custom NAT SSH ports).
-2. **[NAT 1 GB Lab Walkthrough (`v0.0.1`)](NAT-1GB-Lab-Walkthrough)** — End-to-end guide to turn two 1 GB / 1 Core NAT VPSes into a Nomad Master + Worker cluster over Tailscale mesh and mTLS, plus clean teardown (`un machine rm` / `un cluster destroy`).
+2. **[NAT 1 GB Lab Walkthrough (`v0.0.1`)](NAT-1GB-Lab-Walkthrough)** — End-to-end guide to turn two 1 GB / 1 Core NAT VPSes into a Nomad Master + Worker cluster over Tailscale mesh and mTLS, plus clean teardown (`un worker rm` / `un cluster destroy`).
 3. **[Dedicated PostgreSQL (`un db`)](Database-Operations)** — Bootstrap a dedicated Postgres 17 + PgBouncer VPS over Tailscale, create databases/roles, rotate DSNs, and run local + S3/`rclone` backups.
 4. **[Files & State Reference](Files-and-State)** — Complete list of local files under `~/.config/un/` (`contexts.yaml`, `vms.yaml`, `db_hosts.yaml`, `clusters/<ctx>/`) and remote VPS paths.
 5. **[CLI Command Reference](CLI-Reference)** — Full command reference (`vm`, `context`, `master`, `worker`, `machine`, `cluster`, `db`, `status`, `ls`) and environment overrides.
@@ -19,8 +19,8 @@ Welcome to the **`upnomad` (`un`)** documentation wiki — a single Go binary to
 | `un vm` | Raw VPS/VM SSH inventory & pre-flight setup (`register`, `ls`, `rm`, `ssh`) | `~/.config/un/vms.yaml` |
 | `un context` | Saved Nomad cluster profiles, credentials, and default keys (`create`, `use`, `ls`, `rm`) | `~/.config/un/contexts.yaml` |
 | `un master` | Nomad control-plane servers (`init`, `ls`) | Nomad `/v1/agent/members` + `contexts.yaml` |
-| `un worker` | Join new Nomad worker nodes (`add`) | Nomad client + `vms.yaml` |
-| `un machine` | Live Nomad worker lifecycle (`ls`, `drain`, `ready`, `rm`) | Nomad `/v1/nodes` |
+| `un worker` | Nomad worker nodes (`add`, `ls`, `drain`, `ready`, `rm`) | Nomad `/v1/nodes` + `vms.yaml` |
+| `un machine` | Combined cluster view across Masters and Workers (`ls`) | Nomad `/v1/agent/members` + `/v1/nodes` |
 | `un cluster` | Cluster-wide lifecycle (`destroy`) | `contexts.yaml` + `vms.yaml` + PKI |
 | `un db` | Dedicated PostgreSQL + PgBouncer VPS hosts & databases | `~/.config/un/db_hosts.yaml` |
 

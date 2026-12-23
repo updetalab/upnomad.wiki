@@ -39,23 +39,19 @@ un context rm <name>               # delete a saved context
 
 ---
 
-## `un master` & `un worker` — Cluster Provisioning
+## `un master`, `un worker`, & `un machine` — Cluster Nodes
 
 ```bash
 un master init <user@host[:port]|vm_alias> [-i key] [--name master-01] [--datacenter lab] [--mesh tailscale|none] [--dry-run]
 un master ls [--json]
+
 un worker add <user@host[:port]|vm_alias> [--name worker-01] [--env staging] [--region nat-lab] [--dry-run]
-```
+un worker ls [--json]
+un worker drain <node> [--deadline 2m] [-y]
+un worker ready <node>
+un worker rm <node> [--ssh ...] [-y]
 
----
-
-## `un machine` — Live Nomad Worker Lifecycle
-
-```bash
-un machine ls [--json]                         # list live Nomad worker (client) nodes
-un machine drain <node> [--deadline 2m] [-y]   # drain workloads off a worker
-un machine ready <node>                        # re-enable scheduling on a worker
-un machine rm <node> [--ssh ...] [-y]          # drain, uninstall Nomad on VPS, purge from Master
+un machine ls [--json]                         # combined view: Masters + Workers
 ```
 
 ---

@@ -82,7 +82,8 @@ Note: on a 1 Core / 1 GB VPS, Nomad client fingerprinting takes ~20–30 seconds
 
 ```bash
 un master ls     # Master server members + leader status
-un machine ls    # Worker (client) nodes
+un worker ls     # Worker (client) nodes
+un machine ls    # Combined view: Masters + Workers
 un status        # Combined summary
 ```
 
@@ -92,7 +93,7 @@ un status        # Combined summary
 
 To remove just one worker node (drain, uninstall Nomad on VPS, purge from Master):
 ```bash
-un machine rm worker-01 -y
+un worker rm worker-01 -y
 ```
 
 To tear down the entire cluster (uninstall Nomad on all workers + Master, clean local PKI/context, revert VPSes to non-Nomad):
