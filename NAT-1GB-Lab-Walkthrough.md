@@ -22,8 +22,8 @@ This guide walks through turning **two 1 GB RAM / 1 Core NAT VPSes** (worst-case
 ## Step 1: (Optional) Register VMs & Preview Master Config
 
 ```bash
-un vm register master-01 ubuntu@<MASTER_IP>:<MASTER_SSH_PORT> -i ~/.ssh/upnomad_lab --role master --copy-id
-un vm register worker-01 ubuntu@<WORKER_IP>:<WORKER_SSH_PORT> -i ~/.ssh/upnomad_lab --role worker --env staging --region nat-lab --copy-id
+un vm register master-01 ubuntu@<MASTER_IP>:<MASTER_SSH_PORT> -i ~/.ssh/upnomad_lab --copy-id
+un vm register worker-01 ubuntu@<WORKER_IP>:<WORKER_SSH_PORT> -i ~/.ssh/upnomad_lab --env staging --region nat-lab --copy-id
 un vm ls
 
 # Preview rendered Master HCL without touching the VPS

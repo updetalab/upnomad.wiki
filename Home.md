@@ -16,9 +16,9 @@ Welcome to the **`upnomad` (`un`)** documentation wiki — a single Go binary to
 
 | Command Group | Scope | Backing State |
 | :--- | :--- | :--- |
-| `un vm` | Raw VPS/VM SSH inventory & pre-flight setup (`register`, `ls`, `rm`, `ssh`) | `~/.config/un/vms.yaml` |
+| `un vm` | Raw VPS/VM SSH inventory & live role probing (`register`, `ls`, `set`, `sync`, `rm`, `ssh`) | `~/.config/un/vms.yaml` |
 | `un context` | Saved Nomad cluster profiles, credentials, and default keys (`create`, `use`, `ls`, `rm`) | `~/.config/un/contexts.yaml` |
-| `un master` | Nomad control-plane servers (`init`, `ls`) | Nomad `/v1/agent/members` + `contexts.yaml` |
+| `un master` | Nomad control-plane servers (`init`, `ls`, `enable-worker`, `disable-worker`) | Nomad `/v1/agent/members` + `contexts.yaml` |
 | `un worker` | Nomad worker nodes (`add`, `ls`, `drain`, `ready`, `rm`) | Nomad `/v1/nodes` + `vms.yaml` |
 | `un machine` | Combined cluster view across Masters and Workers (`ls`) | Nomad `/v1/agent/members` + `/v1/nodes` |
 | `un cluster` | Cluster-wide lifecycle (`destroy`) | `contexts.yaml` + `vms.yaml` + PKI |
@@ -28,7 +28,7 @@ Welcome to the **`upnomad` (`un`)** documentation wiki — a single Go binary to
 
 ## Core Concepts in `upnomad`
 
-- **Nomad Server (Master):** Stores cluster state, runs the scheduler, exposes HTTPS API (`:4646`) and RPC (`:4647`). Kept server-only (`client.enabled = false`) on 1 GB VPSes (~80–150 MB RAM).
+- **Nomad Server (Master):** Stores cluster state, runs the scheduler, exposes HTTPS API (`:4646`) and RPC (`:4647`). Kept server-only (`client.enabled = false`) on 1 GB VPSes (~80–150 MB RAM), with `--with-worker` / `enable-worker` available when RAM >= 1800 MB (`--force` to override).
 - **Nomad Client (Worker):** Runs Docker containers and dials **outbound** to the Master on port `4647`. Because workers dial outbound, workers behind NAT can still join seamlessly.
 - **Built-in mTLS PKI:** `un` generates a cluster CA (`ca.pem`) plus server and per-worker client certificates (`crypto/x509`) locally under `~/.config/un/clusters/<name>/pki/`.
 - **Automatic SSH Tunnel:** Port `4646` stays off the public internet; `un` opens an ephemeral SSH tunnel on demand when you run `un status`, `un master ls`, `un machine ls`, or `un ls`.

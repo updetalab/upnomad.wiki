@@ -14,8 +14,8 @@ You can let `un` handle key injection and sudo verification automatically with *
    ```
 2. Register each VPS alias and let `un` copy your `.pub` key and verify/configure passwordless `sudo`:
    ```bash
-   un vm register master-01 root@<MASTER_IP>:<MASTER_SSH_PORT> -i ~/.ssh/upnomad_lab --role master --copy-id
-   un vm register worker-01 ubuntu@<WORKER_IP>:<WORKER_SSH_PORT> -i ~/.ssh/upnomad_lab --role worker --copy-id
+   un vm register master-01 root@<MASTER_IP>:<MASTER_SSH_PORT> -i ~/.ssh/upnomad_lab --copy-id
+   un vm register worker-01 ubuntu@<WORKER_IP>:<WORKER_SSH_PORT> -i ~/.ssh/upnomad_lab --copy-id
    ```
    > **Note:** Even without `un vm register`, `un master init`, `un worker add`, and `un db init-node` automatically check SSH access first and prompt to inject `<key>.pub` if needed (or pass `--copy-id`).
    > Registered aliases are saved in **`~/.config/un/vms.yaml`**, so subsequent commands only need the alias (`un master init master-01`, `un worker add worker-01`, `un vm ssh worker-01`).
