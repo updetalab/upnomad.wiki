@@ -1,9 +1,9 @@
 # CLI Command Reference
 
-## Global Flags & Environment Overrides
+## Global Flags
 
 - `-c, --context <name>`: override the active context for a single command (`all` clears filters).
-- Environment variables:
+- Environment overrides:
   - `UN_CONFIG_DIR`: override `~/.config/un`
   - `UN_CONTEXT`: override active context name
   - `UN_DB_HOST`: override default `un db` host
@@ -15,13 +15,22 @@
 ## `un vm` — Raw VPS / VM Inventory & SSH Prep
 
 ```bash
-un vm register <name> <user@host[:port]> [-i key] [--role stock|master|worker|db] [--env ...] [--region ...] [--copy-id]
-un vm ls [--role stock|master|worker|db] [--json]
-un vm ssh <vm_alias_or_target> [-- <cmd>]
-un vm rm <name> [-y]
+# Register a VPS alias, auto-copy .pub key if needed, and verify passwordless sudo
+un vm register worker01 ubuntu@203.0.113.11:20250 -i ~/.ssh/id_ed25519 --env staging --copy-id
+
+# List registered VMs (filterable by --role stock|master|worker|db)
+un vm ls
+un vm ls --role stock --json
+
+# Open an interactive SSH shell or run a one-shot command on a registered VM
+un vm ssh worker01
+un vm ssh worker01 -- uname -a
+
+# Remove a VM alias from ~/.config/un/vms.yaml (does not touch the remote VPS)
+un vm rm worker01 -y
 ```
 
-> When `-p` / `:PORT` is omitted, `un` leaves the port unset so OpenSSH honors `~/.ssh/config` host aliases. When `-i` is omitted, `un` inherits the active context's `ssh.key_path` (then falls back to `~/.ssh/id_ed25519` or `~/.ssh/id_rsa`).
+> Note: When `-p` / `:PORT` is omitted, `un` leaves the port unset so OpenSSH honors `~/.ssh/config` host aliases. When `-i` is omitted, `un` inherits the active context's `ssh.key_path` (then falls back to `~/.ssh/id_ed25519` or `~/.ssh/id_rsa`).
 
 ---
 
@@ -42,16 +51,22 @@ un context rm <name>               # delete a saved context
 ## `un master`, `un worker`, & `un machine` — Cluster Nodes
 
 ```bash
+# Master (Nomad server) commands
 un master init <user@host[:port]|vm_alias> [-i key] [--name master-01] [--datacenter lab] [--mesh tailscale|none] [--dry-run]
+un master init <target> --with-worker [--env staging] [--region default] [--force]   # colocate Worker on Master (needs >= 1800 MB RAM unless --force)
+un master enable-worker [--env staging] [--region default] [--force] [--dry-run]
+un master disable-worker [-y] [--dry-run]
 un master ls [--json]
 
+# Worker (Nomad client) commands
 un worker add <user@host[:port]|vm_alias> [--name worker-01] [--env staging] [--region nat-lab] [--dry-run]
 un worker ls [--json]
 un worker drain <node> [--deadline 2m] [-y]
 un worker ready <node>
 un worker rm <node> [--ssh ...] [-y]
 
-un machine ls [--json]                         # combined view: Masters + Workers
+# Combined view across Masters and Workers
+un machine ls [--json]
 ```
 
 ---
@@ -69,11 +84,11 @@ un cluster destroy [-y]       # uninstall Nomad on all context workers + Master 
 ## `un db` — Dedicated PostgreSQL VPS Hosts & Databases
 
 ```bash
-un db hosts [--json]
-un db use <host>
-un db rm <host> [-y]
-un db init-node <user@host[:port]|vm_alias> [flags]
-un db ls [--host <h>] [--json]
+un db hosts [--json]                                         # list registered DB hosts
+un db use <host>                                             # set default DB host
+un db rm <host> [-y]                                         # remove local DB host registration
+un db init-node <user@host[:port]|vm_alias> [flags]          # install Postgres + PgBouncer + cron backup
+un db ls [--host <h>] [--json]                               # list databases on host
 un db create <db_name> [--extensions pgvector,pg_trgm] [--pooler] [--bws-key KEY] [--json]
 un db drop <db_name> [--force] [--drop-user] [-y]
 un db dsn <db_name> [--pooler] [--rotate-password] [--bws-key KEY] [--json]
