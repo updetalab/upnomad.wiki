@@ -124,7 +124,7 @@ Use `["un", "mcp", "--read-only"]` (or `UN_MCP_READ_ONLY=1`) to restrict agents 
   - `db_create` (`name`, `host`, `extensions`, `pooler=true`, `bws_key`, `bws_project_id`, `reveal_dsn=false`): creates DB + role on Postgres VPS and writes the DSN straight into Bitwarden Secrets (`***STORED_IN_BWS***` returned to LLM unless `reveal_dsn: true`).
   - `db_dsn_sync_bws` (`database`, `bws_key`, `host`, `pooler=true`, `rotate_password=true`): rotates role password and updates BWS secret cleanly.
   - `db_backup`
-- **Deploy & Lifecycle:** `deploy_apply`, `job_scale`, `job_restart`, `job_rollback` *(destructive teardown commands `cluster destroy`, `worker rm`, `db drop`, `restore` are intentionally omitted from MCP).*
+- **Inventory & Deploy Lifecycle:** `vm_rename`, `deploy_apply`, `job_scale`, `job_restart`, `job_rollback` *(destructive teardown commands `cluster destroy`, `worker rm`, `db drop`, `restore` are intentionally omitted from MCP).*
 
 ---
 
