@@ -79,3 +79,30 @@ un tunnel up db --port 16432
 | `prestart` | `{image, command, args, sidecar, env_vars}` | Nomad `lifecycle { hook = "prestart" }` |
 | `secrets_mode` | `env \| nomad-var` | `"nomad-var"` keeps secrets out of HCL/Raft job spec |
 | `env_vars` / `env_file` / `bws` | map / path(s) / `{project_id, secrets}` | Precedence: `env_vars < env_file < bws` |
+
+---
+
+## 4. Native MCP Server (`un mcp`) for `kilo-cli` & AI Clients
+
+Instead of wrapping CLI commands through shell prompts, `un` ships a built-in Model Context Protocol (`stdio`) server via **`un mcp`**:
+
+```json
+{
+  "mcpServers": {
+    "upnomad": {
+      "command": "un",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Use `"args": ["mcp", "--read-only"]` (or `UN_MCP_READ_ONLY=1`) to restrict agents strictly to inspection and `deploy_plan`.
+
+### Key MCP Tools Exposed
+- **Read & Audit:** `context_ls`, `vm_ls`, `status`, `machine_ls`, `doctor`, `job_ls`, `ps`, `inspect`, `logs`, `caddy_status`, `caddy_snippet`, `db_hosts`, `db_ls`, `db_backups`, `tunnel_ls`, `deploy_plan`
+- **Database + BWS (secret-redacted by default):**
+  - `db_create` (`name`, `host`, `extensions`, `pooler=true`, `bws_key`, `bws_project_id`, `reveal_dsn=false`): creates DB + role on Postgres VPS and writes the DSN straight into Bitwarden Secrets (`***STORED_IN_BWS***` returned to LLM unless `reveal_dsn: true`).
+  - `db_dsn_sync_bws` (`database`, `bws_key`, `host`, `pooler=true`, `rotate_password=true`): rotates role password and updates BWS secret cleanly.
+  - `db_backup`
+- **Deploy & Lifecycle:** `deploy_apply`, `job_scale`, `job_restart`, `job_rollback` *(destructive teardown commands `cluster destroy`, `worker rm`, `db drop`, `restore` are intentionally omitted from MCP).*
