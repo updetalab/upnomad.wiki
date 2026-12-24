@@ -6,4 +6,5 @@
 - **[PostgreSQL (`un db`)](Database-Operations)**
 - **[Files & State](Files-and-State)**
 - **[CLI Reference](CLI-Reference)**
+- **[AI Agent Guide (`AGENTS.md`)](AI-Agent-Guide)**
 - **[Main Repository](https://github.com/updetalab/upnomad)**

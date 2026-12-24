@@ -9,6 +9,7 @@ Welcome to the **`upnomad` (`un`)** documentation wiki — a single Go binary to
 3. **[Dedicated PostgreSQL (`un db`)](Database-Operations)** — Bootstrap a dedicated Postgres 17/18 + PgBouncer VPS over Tailscale, create databases/roles, rotate DSNs, tunnel locally (`un tunnel up db`), and run local + S3/`rclone` backups.
 4. **[Files & State Reference](Files-and-State)** — Complete list of local files under `~/.config/un/` (`contexts.yaml`, `vms.yaml`, `db_hosts.yaml`, `tunnels.yaml`, `clusters/<ctx>/`) and remote VPS paths.
 5. **[CLI Command Reference](CLI-Reference)** — Full command reference (`vm`, `context`, `master`, `worker`, `machine`, `cluster`, `db`, `tunnel`, `status`, `ls`, `ps`, `inspect`, `logs`, `exec`, `ui`, `init`, `deploy`, `scale`, `restart`, `rollback`, `stop`, `caddy`, `doctor`, `backup`, `restore`) and environment overrides.
+6. **[AI Agent Guide](AI-Agent-Guide)** — Machine-oriented playbook (`--json`, `--dry-run`, `UN_CONFIG_DIR`, `un.yaml` field contract, and secret-safety rules) for LLM coding agents.
 
 ---
 
