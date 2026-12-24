@@ -8,7 +8,7 @@ Welcome to the **`upnomad` (`un`)** documentation wiki — a single Go binary to
 2. **[NAT 1 GB Lab Walkthrough (`v0.0.1`)](NAT-1GB-Lab-Walkthrough)** — End-to-end guide to turn two 1 GB / 1 Core NAT VPSes into a Nomad Master + Worker cluster over Tailscale mesh and mTLS, plus clean teardown (`un worker rm` / `un cluster destroy`).
 3. **[Dedicated PostgreSQL (`un db`)](Database-Operations)** — Bootstrap a dedicated Postgres 17/18 + PgBouncer VPS over Tailscale, create databases/roles, rotate DSNs, tunnel locally (`un tunnel up db`), and run local + S3/`rclone` backups.
 4. **[Files & State Reference](Files-and-State)** — Complete list of local files under `~/.config/un/` (`contexts.yaml`, `vms.yaml`, `db_hosts.yaml`, `tunnels.yaml`, `clusters/<ctx>/`) and remote VPS paths.
-5. **[CLI Command Reference](CLI-Reference)** — Full command reference (`vm`, `context`, `master`, `worker`, `machine`, `cluster`, `db`, `tunnel`, `status`, `ls`, `ps`, `inspect`, `logs`, `exec`, `ui`, `init`, `deploy`, `scale`, `restart`, `rollback`, `stop`, `caddy`) and environment overrides.
+5. **[CLI Command Reference](CLI-Reference)** — Full command reference (`vm`, `context`, `master`, `worker`, `machine`, `cluster`, `db`, `tunnel`, `status`, `ls`, `ps`, `inspect`, `logs`, `exec`, `ui`, `init`, `deploy`, `scale`, `restart`, `rollback`, `stop`, `caddy`, `doctor`, `backup`, `restore`) and environment overrides.
 
 ---
 
@@ -25,7 +25,8 @@ Welcome to the **`upnomad` (`un`)** documentation wiki — a single Go binary to
 | `un db` | Dedicated PostgreSQL + PgBouncer VPS hosts & databases | `~/.config/un/db_hosts.yaml` |
 | `un tunnel` | Persistent background SSH tunnels for DB & Nomad Web UI (`up`, `ls`, `rm`) | `~/.config/un/tunnels.yaml` |
 | `un ls` / `ps` / `inspect` / `logs` / `exec` / `ui` | Job & allocation inspection, container log streaming/exec, context filtering, and authenticated Nomad Web UI proxy | Nomad HTTP API (`:4646` via SSH tunnel) |
-| `un init` / `deploy` / `scale` / `restart` / `rollback` / `stop` / `caddy` | Declarative `un.yaml` → Nomad HCL deployment, secrets (`env_vars`/`.env`/`bws`), job lifecycle, and Caddy ingress helpers | `un.yaml` + Nomad `/v1/jobs` |
+| `un init` / `deploy` / `scale` / `restart` / `rollback` / `stop` / `caddy` | Declarative `un.yaml` → Nomad HCL deployment, secrets (`env_vars`/`.env`/`bws`), job lifecycle, and Caddy ingress sync | `un.yaml` + Nomad `/v1/jobs` |
+| `un doctor` / `backup` / `restore` | Cluster health audit (mTLS certs, quorum, node RAM/disk, ingress) and encrypted Raft/PKI/volume disaster recovery | Nomad `/v1/operator/*` + PKI + SSH |
 
 ---
 
